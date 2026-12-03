@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0876a9">
+  <title>云端光电电表 · 手机直连看板</title>
+  <style>
+    :root {
+      --bg: #f4f8fb;
+      --card: #ffffff;
+      --border: #e2e9ee;
+      --text: #10283e;
+      --muted: #667b8e;
+      --primary: #0876a9;
+      --primary-dark: #063e65;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 14px 14px 36px;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .eyebrow { color: #48718c; font-size: 13px; letter-spacing: .06em; margin-bottom: 2px; }
+    h1 { font-size: 25px; line-height: 1.2; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      border-radius: 999px; padding: 6px 11px; font-size: 12.5px;
+      background: #edf1f4; color: #5e7080; white-space: nowrap;
+    }
+    .pill.on { background: #e0f6ea; color: #12734b; }
+    .pill.hold { background: #fef3c7; color: #92400e; }
+    .pill.bad { background: #fdecec; color: #b42318; }
+    .panel, .card, .chart-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; box-shadow: 0 5px 18px #153b5510;
+    }
+    .panel { padding: 14px 16px; margin-bottom: 14px; }
+    .cfg-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px; margin-top: 10px;
+    }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid #cbd8e2; font-size: 13.5px; color: var(--text);
+    }
+    .cfg-actions {
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: 10px; margin-top: 12px;
+    }
+    .chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+    .ctrl-bar {
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: 10px 18px; padding: 12px 15px; margin-bottom: 14px;
+    }
+    .ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ctrl-label { font-size: 13px; color: #486074; }
+    .ctrl-hint { font-size: 12.5px; color: var(--primary); margin-left: auto; }
+    .btn {
+      border: 1px solid #d0dde6; background: #f8fbfd; color: var(--text);
+      border-radius: 9px; padding: 7px 13px; font-size: 13px; cursor: pointer;
+    }
+    .btn.pri { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.danger { background: #fff5f5; border-color: #f3c6c6; color: #b42318; }
+    .btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .alert {
+      margin-bottom: 14px; padding: 12px 15px; border-radius: 12px;
+      background: #fff3cd; color: #8a5300; border: 1px solid #ffe08a; font-weight: 600;
+    }
+    .err {
+      margin-bottom: 14px; padding: 10px 14px; border-radius: 12px;
+      background: #fdecec; color: #b42318; border: 1px solid #f7c7c5; font-size: 13.5px;
+    }
+    .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card { display: flex; flex-direction: column; padding: 18px 20px; gap: 6px; }
+    .card.primary {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; border: 0;
+    }
+    .card.warn { border-color: #f59e0b; background: #fffbeb; }
+    .card span { font-size: 13.5px; opacity: .85; }
+    .card strong { font-size: clamp(24px, 4vw, 35px); line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .card small { font-size: 12.5px; opacity: .78; }
+    .tariff-tag { font-style: normal; padding: 2px 7px; border-radius: 6px; font-size: 12px; }
+    .tariff-tag.peak { background: #fef3c7; color: #92400e; }
+    .tariff-tag.valley { background: #e0f2fe; color: #075985; }
+    .chart-card { margin-top: 15px; padding: 18px 20px; }
+    .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .chart-head h2 { font-size: 17px; margin-bottom: 10px; }
+    .chart-head span { color: var(--muted); font-size: 12.5px; }
+    .chart-card svg { width: 100%; height: 220px; display: block; }
+    .chart-times { display: flex; justify-content: space-between; margin: 4px 10px 0 40px; color: var(--muted); font-size: 12px; }
+    .empty { min-height: 180px; display: grid; place-items: center; color: var(--muted); text-align: center; font-size: 13.5px; }
+    .foot { margin-top: 16px; color: var(--muted); font-size: 12.5px; line-height: 1.75; word-break: break-word; }
+    .foot-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .hidden { display: none; }
+    @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ctrl-hint { margin-left: 0; } }
+    @media (max-width: 600px) {
+      .cards { grid-template-columns: 1fr; }
+      .cfg-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 21px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div>
+        <p class="eyebrow">云端 MQTT 直连看板（无需电脑）</p>
+        <h1>光电电表实时监测</h1>
+      </div>
+      <div class="badges">
+        <span class="pill" id="wsBadge">未连接</span>
+        <span class="pill" id="lwtBadge">LWT 未知</span>
+        <span class="pill" id="gateBadge">门控：未知</span>
+        <button class="btn" id="toggleCfgBtn" type="button">连接设置</button>
+      </div>
+    </header>
+
+    <section class="panel" id="cfgPanel">
+      <div style="font-weight:600;font-size:14px">EMQX Cloud WebSocket TLS 连接设置</div>
+      <div class="cfg-grid">
+        <div class="field">
+          <label for="cfgUrl">Broker WSS 地址</label>
+          <input id="cfgUrl" type="text" value="wss://k15b8cbe.ala.cn-hangzhou.emqxsl.cn:8884/mqtt">
+        </div>
+        <div class="field">
+          <label for="cfgPrefix">Topic 前缀</label>
+          <input id="cfgPrefix" type="text" value="group1/meter01">
+        </div>
+        <div class="field">
+          <label for="cfgUser">EMQX 客户端用户名</label>
+          <input id="cfgUser" type="text" value="dashboard01" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="cfgPass">EMQX 客户端密码（仅存本机浏览器）</label>
+          <input id="cfgPass" type="password" placeholder="请输入 dashboard01 密码" autocomplete="current-password">
+        </div>
+      </div>
+      <div class="cfg-actions">
+        <button class="btn pri" id="connectBtn" type="button">保存并连接</button>
+        <button class="btn danger" id="disconnectBtn" type="button">断开并清除密码</button>
+        <label class="chk"><input id="cfgRemember" type="checkbox" checked> 记住在本机浏览器</label>
+      </div>
+    </section>
+
+    <div id="errBox" class="err hidden"></div>
+    <div id="alertBanner" class="alert hidden"></div>
+
+    <section class="panel ctrl-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">计数门控：</span>
+        <button class="btn pri" id="btnStart" type="button" disabled>开始 / 清零计数</button>
+        <button class="btn" id="btnStop" type="button" disabled>暂停定格</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">测试光源（当前 <span id="ledHzText">—</span>）：</span>
+        <button class="btn led-btn" data-hz="0" type="button" disabled>关</button>
+        <button class="btn led-btn" data-hz="1" type="button" disabled>1Hz</button>
+        <button class="btn led-btn" data-hz="2" type="button" disabled>2Hz</button>
+        <button class="btn led-btn" data-hz="5" type="button" disabled>5Hz</button>
+      </div>
+      <span class="ctrl-hint" id="cmdHint"></span>
+    </section>
+
+    <section class="cards">
+      <article class="card primary">
+        <span>累计电量（跨重启）</span>
+        <strong id="cumEnergyVal">—</strong>
+        <small>kWh · 本次会话 <span id="bootEnergyVal">—</span> kWh</small>
+      </article>
+      <article class="card" id="powerCard">
+        <span>当前估算功率</span>
+        <strong id="powerVal">—</strong>
+        <small>W · <em class="tariff-tag valley" id="tariffTag">峰谷电价</em></small>
+      </article>
+      <article class="card">
+        <span>累计估算电费</span>
+        <strong id="costVal">—</strong>
+        <small>元 · 按上海居民峰谷电价估算</small>
+      </article>
+      <article class="card">
+        <span>累计脉冲</span>
+        <strong id="pulseVal">—</strong>
+        <small>次 · <span id="constVal">等待电表常数</span></small>
+      </article>
+    </section>
+
+    <article class="chart-card">
+      <div class="chart-head">
+        <h2>功率变化（直连云端实时）</h2>
+        <span>最近 24 小时 · 约 30 秒一个记录点</span>
+      </div>
+      <div id="chartEmpty" class="empty">连接 EMQX 并收到至少两条有效功率数据后显示曲线</div>
+      <svg id="chartSvg" class="hidden" viewBox="0 0 800 240" role="img" aria-label="功率变化曲线" preserveAspectRatio="none">
+        <line x1="40" y1="205" x2="785" y2="205" stroke="#b9c7d7" />
+        <line x1="40" y1="20" x2="40" y2="205" stroke="#b9c7d7" />
+        <g id="chartLines"></g>
+        <text id="maxPowerLabel" x="5" y="25" fill="#667b8e" font-size="13">0 W</text>
+        <text x="8" y="207" fill="#667b8e" font-size="13">0</text>
+      </svg>
+      <div class="chart-times"><span id="firstTime"></span><span id="lastTime"></span></div>
+    </article>
+
+    <p class="foot" id="diagFoot">尚未收到设备遥测。</p>
+    <div class="foot-actions">
+      <button class="btn" id="exportBtn" type="button">导出历史 CSV</button>
+      <button class="btn" id="clearDataBtn" type="button">清空本机缓存数据</button>
+    </div>
+  </div>
+
+  <script>
+    /* METER_CORE_START */
+    function processTelemetry(state, rawPayload) {
+      const prevState = state || { latest: null, history: [], cumulativeKwh: 0, costCny: 0 };
+      let d = rawPayload;
+      try {
+        if (typeof d === 'string') d = JSON.parse(d);
+      } catch (_) {
+        d = null;
+      }
+
+      const isInt = x => Number.isSafeInteger(x) && x >= 0;
+      const isNonneg = x => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+      const isOptionalNum = x => x === null || isNonneg(x);
+
+      const valid = Boolean(
+        d && !Array.isArray(d) && d.device_id === 'meter01'
+        && typeof d.boot_id === 'string' && d.boot_id.length > 0 && d.boot_id.length <= 64
+        && isInt(d.seq) && isInt(d.uptime_ms) && isInt(d.pulse_total)
+        && isInt(d.imp_per_kwh) && d.imp_per_kwh > 0
+        && d.counter_scope === 'boot' && typeof d.sensor_enabled === 'boolean'
+        && (d.sensor_enabled ? d.input_level === 0 || d.input_level === 1 : d.input_level === null)
+        && isNonneg(d.energy_kwh)
+        && Math.abs(d.energy_kwh - d.pulse_total / d.imp_per_kwh) < 0.000001
+        && typeof d.power_valid === 'boolean'
+        && (d.power_valid ? d.sensor_enabled && isNonneg(d.power_w) && d.last_interval_ms > 0 : d.power_w === null)
+        && isOptionalNum(d.last_interval_ms) && isOptionalNum(d.last_pulse_age_ms)
+        && (
+          (d.time_valid === false && d.sample_time === null)
+          || (d.time_valid === true && typeof d.sample_time === 'string' && Number.isFinite(Date.parse(d.sample_time)))
+        )
+      );
+      if (!valid) return { ok: false, reason: 'invalid' };
+
+      const latest = prevState.latest;
+      if (latest && latest.boot_id === d.boot_id) {
+        if (d.seq <= latest.seq) return { ok: false, reason: 'duplicate' };
+        if (d.pulse_total < latest.pulse_total || d.uptime_ms < latest.uptime_ms) {
+          return { ok: false, reason: 'rollback' };
+        }
+      }
+
+      const receiveTime = new Date().toISOString();
+      const eventTime = d.time_valid === true ? d.sample_time : receiveTime;
+
+      let deltaKwh = 0;
+      if (!latest || latest.boot_id !== d.boot_id) {
+        deltaKwh = d.energy_kwh;
+      } else {
+        deltaKwh = Math.max(0, d.energy_kwh - latest.energy_kwh);
+      }
+      const cumulativeKwh = (prevState.cumulativeKwh || 0) + deltaKwh;
+
+      const shanghaiHour = (new Date(Date.parse(eventTime)).getUTCHours() + 8) % 24;
+      const tariffPeriod = shanghaiHour >= 6 && shanghaiHour < 22 ? 'peak' : 'valley';
+      const tariffRate = tariffPeriod === 'peak' ? 0.617 : 0.307;
+      const estimatedCost = (prevState.costCny || 0) + deltaKwh * tariffRate;
+
+      const keys = [
+        'device_id', 'boot_id', 'seq', 'uptime_ms', 'sensor_enabled', 'input_level',
+        'pulse_total', 'imp_per_kwh', 'energy_kwh', 'power_w', 'power_valid',
+        'last_interval_ms', 'last_pulse_age_ms', 'counter_scope', 'sample_time', 'time_valid',
+        'sensor_mode', 'gate', 'test_led_hz', 'adc_mv', 'adc_base_mv', 'adc_pp_mv', 'adc_atten_db', 'adc_step_mv'
+      ];
+      const record = {};
+      for (const k of keys) {
+        if (d[k] !== undefined) record[k] = d[k];
+      }
+      record.receive_time = receiveTime;
+      record.event_time = eventTime;
+      record.device_restarted = Boolean(latest && latest.boot_id !== d.boot_id);
+      record.cumulative_energy_kwh = cumulativeKwh;
+      record.tariff_period = tariffPeriod;
+      record.tariff_rate_cny = tariffRate;
+      record.estimated_cost_cny = estimatedCost;
+      record.alert_level = d.power_valid && d.power_w >= 2000 ? 'high_power' : 'normal';
+
+      const nowMs = Date.now();
+      const history = (prevState.history || []).filter(
+        x => Date.parse(x.event_time || x.receive_time) > nowMs - 86400000
+      );
+      const last = history[history.length - 1];
+      const curTs = Date.parse(eventTime);
+      const lastTs = last ? Date.parse(last.event_time || last.receive_time) : 0;
+      if (!last || last.boot_id !== record.boot_id || curTs - lastTs >= 30000) {
+        history.push(record);
+      }
+
+      return {
+        ok: true,
+        record,
+        state: {
+          latest: record,
+          history: history.slice(-2880),
+          cumulativeKwh,
+          costCny: estimatedCost
+        }
+      };
+    }
+    /* METER_CORE_END */
+
+    (function () {
+      const CFG_KEY = 'meter_web_cfg_v1';
+      const DATA_KEY = 'meter_web_data_v1';
+      const el = id => document.getElementById(id);
+
+      let client = null;
+      let wsConnected = false;
+      let deviceStatus = null;
+      let dataState = loadStoredData();
+
+      function loadStoredData() {
+        try {
+          const raw = localStorage.getItem(DATA_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              return {
+                latest: parsed.latest || null,
+                history: Array.isArray(parsed.history) ? parsed.history : [],
+                cumulativeKwh: Number(parsed.cumulativeKwh) || 0,
+                costCny: Number(parsed.costCny) || 0
+              };
+            }
+          }
+        } catch (_) {}
+        return { latest: null, history: [], cumulativeKwh: 0, costCny: 0 };
+      }
+
+      function saveStoredData() {
+        try {
+          localStorage.setItem(DATA_KEY, JSON.stringify(dataState));
+        } catch (_) {}
+      }
+
+      function loadCfg() {
+        try {
+          const raw = localStorage.getItem(CFG_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveCfg(cfg) {
+        try {
+          if (el('cfgRemember').checked) {
+            localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+          } else {
+            localStorage.removeItem(CFG_KEY);
+          }
+        } catch (_) {}
+      }
+
+      function showErr(msg) {
+        const box = el('errBox');
+        if (!msg) {
+          box.classList.add('hidden');
+          box.textContent = '';
+        } else {
+          box.textContent = msg;
+          box.classList.remove('hidden');
+        }
+      }
+
+      function setCtrlEnabled(on) {
+        el('btnStart').disabled = !on;
+        el('btnStop').disabled = !on;
+        document.querySelectorAll('.led-btn').forEach(b => { b.disabled = !on; });
+      }
+
+      function render() {
+        const latest = dataState.latest;
+        const now = Date.now();
+        const age = latest ? now - Date.parse(latest.receive_time) : Infinity;
+        const fresh = age < 12000;
+
+        const wsBadge = el('wsBadge');
+        wsBadge.textContent = wsConnected ? 'EMQX 已连接' : '未连接';
+        wsBadge.className = 'pill ' + (wsConnected ? 'on' : 'bad');
+
+        const lwtBadge = el('lwtBadge');
+        if (deviceStatus && deviceStatus.status === 'online') {
+          lwtBadge.textContent = '设备在线(LWT)';
+          lwtBadge.className = 'pill on';
+        } else if (deviceStatus && deviceStatus.status === 'offline') {
+          lwtBadge.textContent = '设备离线(LWT)';
+          lwtBadge.className = 'pill bad';
+        } else {
+          lwtBadge.textContent = 'LWT 未知';
+          lwtBadge.className = 'pill';
+        }
+
+        const gateBadge = el('gateBadge');
+        const g = latest && latest.gate;
+        gateBadge.textContent = g === 'run' ? '门控：计数中' : g === 'hold' ? '门控：已暂停' : g === 'idle' ? '门控：未开始' : '门控：未知';
+        gateBadge.className = 'pill ' + (g === 'run' ? 'on' : g === 'hold' ? 'hold' : '');
+
+        const ledHz = latest && typeof latest.test_led_hz === 'number' ? latest.test_led_hz : null;
+        el('ledHzText').textContent = ledHz === null ? '—' : ledHz === 0 ? '关闭' : ledHz + ' Hz';
+        document.querySelectorAll('.led-btn').forEach(b => {
+          b.classList.toggle('active', ledHz !== null && Number(b.dataset.hz) === ledHz);
+        });
+
+        el('cumEnergyVal').textContent = latest ? Number(latest.cumulative_energy_kwh ?? latest.energy_kwh).toFixed(4) : '—';
+        el('bootEnergyVal').textContent = latest ? Number(latest.energy_kwh).toFixed(4) : '—';
+        el('powerVal').textContent = fresh && latest && latest.power_valid ? Math.round(latest.power_w).toString() : '—';
+
+        const isHigh = fresh && latest && latest.alert_level === 'high_power';
+        el('powerCard').classList.toggle('warn', Boolean(isHigh));
+        const alertBanner = el('alertBanner');
+        if (isHigh) {
+          alertBanner.textContent = `高功率提醒：当前估算功率 ${Math.round(latest.power_w)} W（≥ 2000 W），请注意用电负荷`;
+          alertBanner.classList.remove('hidden');
+        } else {
+          alertBanner.classList.add('hidden');
+        }
+
+        const tTag = el('tariffTag');
+        if (!latest) {
+          tTag.textContent = '峰谷电价';
+          tTag.className = 'tariff-tag valley';
+        } else if (latest.tariff_period === 'peak') {
+          tTag.textContent = `峰段 ${latest.tariff_rate_cny} 元/度`;
+          tTag.className = 'tariff-tag peak';
+        } else {
+          tTag.textContent = `谷段 ${latest.tariff_rate_cny} 元/度`;
+          tTag.className = 'tariff-tag valley';
+        }
+
+        el('costVal').textContent = latest ? Number(latest.estimated_cost_cny || 0).toFixed(4) : '—';
+        el('pulseVal').textContent = latest ? String(latest.pulse_total) : '—';
+        el('constVal').textContent = latest ? `${latest.imp_per_kwh} imp/kWh` : '等待电表常数';
+
+        const points = dataState.history.filter(x => x.power_valid && Number.isFinite(x.power_w));
+        if (points.length < 2) {
+          el('chartEmpty').classList.remove('hidden');
+          el('chartSvg').classList.add('hidden');
+          el('firstTime').textContent = '';
+          el('lastTime').textContent = '';
+        } else {
+          el('chartEmpty').classList.add('hidden');
+          el('chartSvg').classList.remove('hidden');
+          const ts = x => Date.parse(x.event_time || x.receive_time);
+          const first = ts(points[0]);
+          const span = Math.max(1, ts(points[points.length - 1]) - first);
+          const max = Math.max(1, ...points.map(x => x.power_w));
+          const lines = [];
+          let cur = [];
+          let prev = null;
+          for (const x of dataState.history) {
+            if (!x.power_valid || !Number.isFinite(x.power_w)) {
+              if (cur.length) lines.push(cur.join(' '));
+              cur = [];
+              prev = null;
+              continue;
+            }
+            if (prev && (prev.boot_id !== x.boot_id || ts(x) - ts(prev) > 45000)) {
+              if (cur.length) lines.push(cur.join(' '));
+              cur = [];
+            }
+            cur.push((40 + (ts(x) - first) * 745 / span).toFixed(1) + ',' + (205 - x.power_w * 180 / max).toFixed(1));
+            prev = x;
+          }
+          if (cur.length) lines.push(cur.join(' '));
+
+          const group = el('chartLines');
+          group.innerHTML = '';
+          for (const pts of lines) {
+            const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+            poly.setAttribute('points', pts);
+            poly.setAttribute('fill', 'none');
+            poly.setAttribute('stroke', '#1687c9');
+            poly.setAttribute('stroke-width', '3');
+            poly.setAttribute('vector-effect', 'non-scaling-stroke');
+            group.appendChild(poly);
+          }
+          el('maxPowerLabel').textContent = max.toFixed(0) + ' W';
+          el('firstTime').textContent = new Date(first).toLocaleTimeString('zh-CN');
+          el('lastTime').textContent = new Date(ts(points[points.length - 1])).toLocaleTimeString('zh-CN');
+        }
+
+        if (!latest) {
+          el('diagFoot').textContent = '尚未收到设备遥测。确认手机/电脑有网、密码正确且 ESP32 已上线。';
+        } else {
+          const recv = new Date(latest.receive_time).toLocaleString('zh-CN');
+          const tSync = latest.time_valid ? '已同步(UTC)' : '未同步(用接收时间)';
+          const staleNote = fresh ? '' : '（超过 12 秒未收到新帧）';
+          el('diagFoot').innerHTML =
+            `采集模式：${latest.sensor_mode || '—'}　·　ADC 亮度：${latest.adc_mv ?? '—'} mV` +
+            `（基准 ${latest.adc_base_mv ?? '—'} mV，峰峰值 ${latest.adc_pp_mv ?? '—'} mV，量程 ${latest.adc_atten_db ?? '—'} dB）<br>` +
+            `脉冲间隔：${latest.last_interval_ms ?? '—'} ms　·　距最近脉冲：${latest.last_pulse_age_ms ?? '—'} ms　·　SNTP 校时：${tSync}<br>` +
+            `启动标识：${latest.boot_id}　·　序号：${latest.seq}　·　最后接收：${recv}${staleNote}`;
+        }
+      }
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.async = true;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureMqttLib() {
+        if (window.mqtt) return window.mqtt;
+        const cdns = [
+          './vendor/mqtt.min.js',
+          'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js',
+          'https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'
+        ];
+        for (const url of cdns) {
+          try {
+            await loadScript(url);
+            if (window.mqtt) return window.mqtt;
+          } catch (_) {}
+        }
+        throw new Error('无法加载 mqtt.min.js，请检查网络连接');
+      }
+
+      function disconnectMqtt() {
+        if (client) {
+          try { client.end(true); } catch (_) {}
+          client = null;
+        }
+        wsConnected = false;
+        setCtrlEnabled(false);
+        render();
+      }
+
+      async function connectMqtt() {
+        const url = el('cfgUrl').value.trim();
+        const prefix = el('cfgPrefix').value.trim().replace(/\/+$/, '') || 'group1/meter01';
+        const username = el('cfgUser').value.trim();
+        const password = el('cfgPass').value;
+
+        if (!url.startsWith('wss://') && !url.startsWith('ws://')) {
+          showErr('Broker 地址必须以 wss:// 开头（HTTPS 网页不支持非加密 ws://）');
+          return;
+        }
+        if (!username || !password) {
+          showErr('请填写 EMQX 用户名和密码后再连接');
+          el('cfgPanel').classList.remove('hidden');
+          return;
+        }
+
+        showErr('');
+        saveCfg({ url, prefix, username, password });
+        disconnectMqtt();
+        el('wsBadge').textContent = '连接中…';
+        el('wsBadge').className = 'pill';
+
+        let mqttLib;
+        try {
+          mqttLib = await ensureMqttLib();
+        } catch (e) {
+          showErr(e.message);
+          render();
+          return;
+        }
+
+        const clientId = 'web-meter-' + Math.random().toString(16).slice(2, 10);
+        const telemetryTopic = prefix + '/telemetry';
+        const statusTopic = prefix + '/status';
+
+        client = mqttLib.connect(url, {
+          clientId,
+          username,
+          password,
+          clean: true,
+          keepalive: 60,
+          reconnectPeriod: 4000,
+          connectTimeout: 10000
+        });
+
+        client.on('connect', () => {
+          wsConnected = true;
+          showErr('');
+          setCtrlEnabled(true);
+          el('cfgPanel').classList.add('hidden');
+          client.subscribe([telemetryTopic, statusTopic], { qos: 0 }, err => {
+            if (err) showErr('订阅主题失败：' + err.message);
+          });
+          render();
+        });
+
+        client.on('reconnect', () => {
+          el('wsBadge').textContent = '重连中…';
+          el('wsBadge').className = 'pill';
+        });
+
+        client.on('close', () => {
+          wsConnected = false;
+          setCtrlEnabled(false);
+          render();
+        });
+
+        client.on('error', err => {
+          showErr('MQTT 连接错误：' + (err && err.message ? err.message : '认证或网络异常'));
+        });
+
+        client.on('message', (topic, payload) => {
+          const text = payload ? payload.toString() : '';
+          if (topic === telemetryTopic) {
+            const res = processTelemetry(dataState, text);
+            if (res.ok) {
+              dataState = res.state;
+              saveStoredData();
+              render();
+            }
+          } else if (topic === statusTopic) {
+            try {
+              deviceStatus = JSON.parse(text);
+            } catch (_) {
+              deviceStatus = { status: text || 'unknown' };
+            }
+            render();
+          }
+        });
+      }
+
+      function sendCmd(payload) {
+        if (!client || !wsConnected) {
+          el('cmdHint').textContent = '请先连接 EMQX';
+          return;
+        }
+        const prefix = el('cfgPrefix').value.trim().replace(/\/+$/, '') || 'group1/meter01';
+        const topic = prefix + '/cmd';
+        el('cmdHint').textContent = '正在下发指令…';
+        client.publish(topic, JSON.stringify(payload), { qos: 1 }, err => {
+          el('cmdHint').textContent = err ? ('发送失败：' + err.message) : '指令已发往 EMQX（约 3 秒内状态同步）';
+        });
+      }
+
+      el('toggleCfgBtn').addEventListener('click', () => el('cfgPanel').classList.toggle('hidden'));
+      el('connectBtn').addEventListener('click', connectMqtt);
+      el('disconnectBtn').addEventListener('click', () => {
+        try { localStorage.removeItem(CFG_KEY); } catch (_) {}
+        el('cfgPass').value = '';
+        disconnectMqtt();
+        el('cfgPanel').classList.remove('hidden');
+      });
+      el('btnStart').addEventListener('click', () => sendCmd({ cmd: 'start' }));
+      el('btnStop').addEventListener('click', () => sendCmd({ cmd: 'stop' }));
+      document.querySelectorAll('.led-btn').forEach(b => {
+        b.addEventListener('click', () => sendCmd({ led_hz: Number(b.dataset.hz) }));
+      });
+      el('clearDataBtn').addEventListener('click', () => {
+        dataState = { latest: null, history: [], cumulativeKwh: 0, costCny: 0 };
+        saveStoredData();
+        render();
+      });
+      el('exportBtn').addEventListener('click', () => {
+        if (!dataState.history.length) {
+          el('cmdHint').textContent = '暂无历史数据可导出';
+          return;
+        }
+        const cols = [
+          'event_time', 'boot_id', 'seq', 'pulse_total', 'energy_kwh',
+          'cumulative_energy_kwh', 'power_w', 'tariff_period', 'estimated_cost_cny',
+          'adc_mv', 'adc_base_mv', 'adc_pp_mv'
+        ];
+        const rows = [cols.join(',')].concat(
+          dataState.history.map(r => cols.map(c => (r[c] ?? '')).join(','))
+        );
+        const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `meter-history-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      const saved = loadCfg();
+      if (saved) {
+        if (saved.url) el('cfgUrl').value = saved.url;
+        if (saved.prefix) el('cfgPrefix').value = saved.prefix;
+        if (saved.username) el('cfgUser').value = saved.username;
+        if (saved.password) el('cfgPass').value = saved.password;
+      }
+
+      render();
+      setInterval(render, 3000);
+      if (saved && saved.password) {
+        connectMqtt();
+      }
+    })();
+  </script>
+</body>
+</html>
