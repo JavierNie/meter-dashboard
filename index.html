@@ -301,7 +301,7 @@
       const last = history[history.length - 1];
       const curTs = Date.parse(eventTime);
       const lastTs = last ? Date.parse(last.event_time || last.receive_time) : 0;
-      if (!last || last.boot_id !== record.boot_id || curTs - lastTs >= 30000) {
+      if (!last || last.boot_id !== record.boot_id || curTs - lastTs >= 6000) {
         history.push(record);
       }
 
