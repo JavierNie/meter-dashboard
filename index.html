@@ -130,7 +130,7 @@
       <div class="cfg-grid">
         <div class="field">
           <label for="cfgUrl">Broker WSS 地址</label>
-          <input id="cfgUrl" type="text" value="wss://k15b8cbe.ala.cn-hangzhou.emqxsl.cn:8884/mqtt">
+          <input id="cfgUrl" type="text" value="wss://k15b8cbe.ala.cn-hangzhou.emqxsl.cn:8084/mqtt">
         </div>
         <div class="field">
           <label for="cfgPrefix">Topic 前缀</label>
@@ -695,7 +695,7 @@
 
       const saved = loadCfg();
       if (saved) {
-        if (saved.url) el('cfgUrl').value = saved.url;
+        if (saved.url) el('cfgUrl').value = saved.url.replace(':8884/mqtt', ':8084/mqtt');
         if (saved.prefix) el('cfgPrefix').value = saved.prefix;
         if (saved.username) el('cfgUser').value = saved.username;
         if (saved.password) el('cfgPass').value = saved.password;
